@@ -1,0 +1,30 @@
+{
+  "name": "matter-of-record",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Holds what a README says about the Stellar ledger against the ledger",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "bin": {
+    "matter-of-record": "cli/main.mjs"
+  },
+  "scripts": {
+    "demo": "node cli/main.mjs demo",
+    "check": "node cli/main.mjs check",
+    "test": "node --test cli/test/*.test.mjs",
+    "test:testnet": "node --test cli/test/testnet/*.test.mjs",
+    "test:contracts": "cargo test",
+    "build:contracts": "node cli/build.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@stellar/stellar-sdk": "17.4.0",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "axios": "1.23.0"
+  }
+}

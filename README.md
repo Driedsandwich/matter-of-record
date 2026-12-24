@@ -1,0 +1,126 @@
+# Matter of Record
+
+**For people who write "deployed on testnet, here is the transaction" in a README, and for the reviewer who reads it three weeks later.** Put what you say about the Stellar ledger into a visible block in your README. One command holds each line against the ledger and tells you which lines no longer hold, and what the ledger says instead.
+
+![The README says fee 0%. The ledger says fee 3%. Nobody touched the README; the contract changed.](docs/card.png)
+
+Two README lines that went wrong in the demo. The admin replaced the contract’s code, and nobody touched the README:
+
+```
+WRONG    README.md:6  CBOE…AAX3 runs ../artifacts/pot.wasm
+         it runs 5370…d9fb
+WRONG    README.md:7  CBOE…AAX3 fee_bps() returns 0
+         it returns 300
+```
+
+## How to run
+
+You need Node 22.12 or newer. No wallet, no Rust, no keys: the demo makes throwaway testnet accounts.
+
+```sh
+npm ci
+npm run demo
+```
+
+It takes about a minute. It deploys a small contract, sends a payment and a refused one, writes a README about them and finds all eight claims true. Then the contract's code is replaced, and the same check fails on exactly the two lines that stopped being true. It prints a link for every transaction, ends with five checks, and exits with an error if any of them fails.
+
+This README is checked too:
+
+```sh
+npm run check -- --file README.md
+```
+
+These are its claims, about a copy of the demo contract that stays as it is. From January 2027 the last line will be reported as `expired`; [why](#evidence-has-a-last-day) is the second thing this tool is for.
+
+```stellar-claims testnet
+CBUTHXUZNWAHG43LYOI7226PEK675GJGIMXAEVVRPPWH3CU2BLIQD6P2 runs artifacts/pot.wasm
+CBUTHXUZNWAHG43LYOI7226PEK675GJGIMXAEVVRPPWH3CU2BLIQD6P2 fee_bps() returns 0
+tx e3c50572a803e5bc0f9b3856ab41302dc3d88baa4271eab1320e9ad04743b8b8 succeeded
+tx e3c50572a803e5bc0f9b3856ab41302dc3d88baa4271eab1320e9ad04743b8b8 calls take on CBUTHXUZNWAHG43LYOI7226PEK675GJGIMXAEVVRPPWH3CU2BLIQD6P2
+tx e3c50572a803e5bc0f9b3856ab41302dc3d88baa4271eab1320e9ad04743b8b8 moves 6 XLM to GDKEPLEQK6NJV3XKPKQSHBFPXWSUUZPOF3EYBKZOWU242DHMM6JIDWOS
+tx 3731165626666fa315b317b22147ff493d223fc94b048853df2cc22f5cab82ef failed
+tx 3731165626666fa315b317b22147ff493d223fc94b048853df2cc22f5cab82ef calls take on CBUTHXUZNWAHG43LYOI7226PEK675GJGIMXAEVVRPPWH3CU2BLIQD6P2
+tx 3731165626666fa315b317b22147ff493d223fc94b048853df2cc22f5cab82ef fails with NotEnough
+```
+
+## Claims
+
+~~~markdown
+```stellar-claims testnet
+C… runs artifacts/window.wasm
+C… window(0) returns {"short": true, "filled": 3000000000}
+tx 5435… moves 153 XLM to G…
+tx e09d… fails with NotEnough
+```
+~~~
+
+Seven forms, one per line, in plain words. The full list is in [docs/SPEC.md](docs/SPEC.md). You do not have to write them by hand: give `describe` a transaction and it prints every claim that is true of it.
+
+```sh
+node cli/main.mjs describe --tx <hash>
+```
+
+## Evidence has a last day
+
+The public servers of the network do not keep everything for the same time:
+
+| What a README says | Where it is looked up | How long |
+|---|---|---|
+| which code runs, what a call returns now | the contract itself | as long as the contract is there |
+| succeeded or failed, which function was called, what was paid | Horizon | as long as Horizon keeps history |
+| which event was emitted, **why** a transaction failed | RPC | **seven days** on the public servers |
+
+So "this call was refused with `NotEnough`" can be proven to a reader this week and not next month. `check` prints the last day next to each such line, and `describe` lists the lasting claims first, so that you can choose a line your readers will still be able to check.
+
+## In CI
+
+```yaml
+on:
+  push:
+  schedule: [{ cron: "0 6 * * 1" }]
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: Driedsandwich/matter-of-record@main
+```
+
+This repository runs it on itself ([readme.yml](.github/workflows/readme.yml)). The weekly run is the useful one: a README goes wrong when the ledger changes, not when the README does. A claim that turns false, or a network reset that removes the contract, fails the job. A server that does not answer is reported as "no data" and never as true.
+
+## For AI agents
+
+Every command is also a tool over the Model Context Protocol:
+
+```json
+{ "mcpServers": { "matter-of-record": { "command": "node", "args": ["cli/main.mjs", "mcp"] } } }
+```
+
+An agent that writes a README can `describe` its transactions instead of recalling them, and an agent that reads one can `check` it. No tool signs, sends or takes a key.
+
+## What it does not do
+
+- It checks the lines in the block, not the prose around them.
+- `succeeded` means that the network accepted a transaction, not that the transaction was any use.
+- It believes the Horizon and RPC servers it asks. You can point it at your own RPC server with `STELLAR_TESTNET_RPC_URL` or `STELLAR_MAINNET_RPC_URL`.
+- Whether a contract's source code builds to its wasm is a different question. `runs` compares the wasm file in your repository with the code on the ledger.
+
+## Tests
+
+```sh
+npm test                  # 53 tests: reading and judging claims, command line, agent interface; no network
+npm run test:testnet      # checks this README, then the same claims with one detail changed in each
+npm run build:contracts   # rebuilds artifacts/*.wasm; needs Rust and Stellar CLI 30
+```
+
+## Layout
+
+```
+cli/               the checker, the demo and the agent server
+contracts/pot      the demo contract, and the version its admin swaps in (Rust, Soroban)
+artifacts/         the built demo contract
+action.yml         the GitHub Action
+docs/SPEC.md       the claims, the results and the known limits
+```
+
+MIT licence. The demo contract is built with [soroban-sdk](https://github.com/stellar/rs-soroban-sdk) (Apache-2.0, text in `artifacts/LICENSE-APACHE-2.0`).
