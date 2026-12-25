@@ -110,7 +110,7 @@ An agent that writes a README can `describe` its transactions instead of recalli
 
 ## Close to this
 
-[PROOF](https://github.com/annatchijova/proof) checks one payment claim and seals the evidence. [waveforge-stellar](https://www.npmjs.com/package/waveforge-stellar) checks the contract ids in a README: are they live, which wasm, until when. [soroban-verify-action](https://github.com/Samebytes/soroban-verify-action) rebuilds a contract in CI and compares it with the deployed one. Matter of Record reads several kinds of claims in one block, about what a contract is now and about what a transaction did, keeps checking them, and says how long each can still be checked.
+[PROOF](https://github.com/annatchijova/proof) checks one payment claim and seals the evidence. [waveforge-stellar](https://www.npmjs.com/package/waveforge-stellar) checks the contract ids in a README: are they live, which wasm, until when. [soroban-verify-action](https://github.com/Samebytes/soroban-verify-action) rebuilds a contract in CI and compares it with the deployed one. [claims-check](https://github.com/cosmichackerx/claims-check) compares sentences in any README with files and the output of commands. Matter of Record reads several kinds of claims in one block, about what a contract is now and about what a transaction did. It can check them again every week, and it says how long each can still be checked.
 
 ## What it does not do
 
