@@ -18,6 +18,8 @@ WRONG    README.md:7  CBOE…AAX3 fee_bps() returns 0
 You need Node 22.12 or newer. No wallet, no Rust, no keys: the demo makes throwaway testnet accounts.
 
 ```sh
+git clone https://github.com/Driedsandwich/matter-of-record.git
+cd matter-of-record
 npm ci
 npm run demo
 ```
@@ -98,7 +100,7 @@ This repository runs it on itself ([readme.yml](.github/workflows/readme.yml)). 
 
 ## For AI agents
 
-Every command is also a tool over the Model Context Protocol:
+Every command except the demo is also a tool over the Model Context Protocol. Add this to the MCP settings of your agent, with the full path to `cli/main.mjs` if it does not start in this folder:
 
 ```json
 { "mcpServers": { "matter-of-record": { "command": "node", "args": ["cli/main.mjs", "mcp"] } } }
