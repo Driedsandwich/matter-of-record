@@ -26,6 +26,14 @@ test('the README of this repository is true, apart from evidence past its last d
   assert.ok(checked.slice(0, -1).every(({ result }) => result === 'true'));
 });
 
+test('the example about another project holds, apart from evidence past its last day', async () => {
+  const example = fileURLToPath(new URL('../../../examples/sameshare.md', import.meta.url));
+  const { ok, claims: checked } = await tools.check.run({ file: example });
+  assert.equal(ok, true, JSON.stringify(checked));
+  assert.equal(checked.length, 7);
+  assert.ok(checked.slice(0, -1).every(({ result }) => result === 'true'));
+});
+
 test('each claim turns false when one detail is changed', async () => {
   const checked = await check([
     `${runs.split(' ')[0]} runs ${'0'.repeat(64)}`,

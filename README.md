@@ -43,6 +43,12 @@ tx 3731165626666fa315b317b22147ff493d223fc94b048853df2cc22f5cab82ef calls take o
 tx 3731165626666fa315b317b22147ff493d223fc94b048853df2cc22f5cab82ef fails with NotEnough
 ```
 
+It works on projects that know nothing of it, too. [examples/sameshare.md](examples/sameshare.md) makes seven claims about a different contract, a fund that paid out less than it had committed to: the code it runs, what it still remembers, who was paid how much, and one line whose evidence runs out in January.
+
+```sh
+npm run check -- --file examples/sameshare.md
+```
+
 ## Claims
 
 ~~~markdown
@@ -72,6 +78,8 @@ The public servers of the network do not keep everything for the same time:
 
 So "this call was refused with `NotEnough`" can be proven to a reader this week and not next month. `check` prints the last day next to each such line, and `describe` lists the lasting claims first, so that you can choose a line your readers will still be able to check.
 
+Testnet itself is cleared from time to time. The [reset of 14 August 2025](https://stellar.org/blog/developers/protocol-23-upgrade-guide) removed every account, asset and contract, and with them whatever a README had pointed to.
+
 ## In CI
 
 ```yaml
@@ -98,6 +106,10 @@ Every command is also a tool over the Model Context Protocol:
 
 An agent that writes a README can `describe` its transactions instead of recalling them, and an agent that reads one can `check` it. No tool signs, sends or takes a key.
 
+## Close to this
+
+[PROOF](https://github.com/annatchijova/proof) checks one payment claim and seals the evidence. [waveforge-stellar](https://www.npmjs.com/package/waveforge-stellar) checks the contract ids in a README: are they live, which wasm, until when. [soroban-verify-action](https://github.com/Samebytes/soroban-verify-action) rebuilds a contract in CI and compares it with the deployed one. Matter of Record reads several kinds of claims in one block, about what a contract is now and about what a transaction did, keeps checking them, and says how long each can still be checked.
+
 ## What it does not do
 
 - It checks the lines in the block, not the prose around them.
@@ -120,6 +132,7 @@ cli/               the checker, the demo and the agent server
 contracts/pot      the demo contract, and the version its admin swaps in (Rust, Soroban)
 artifacts/         the built demo contract
 action.yml         the GitHub Action
+examples/          the same kind of claims about another project
 docs/SPEC.md       the claims, the results and the known limits
 ```
 
