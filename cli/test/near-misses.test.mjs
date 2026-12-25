@@ -69,13 +69,21 @@ for (const [expected, claims] of Object.entries(TABLE)) {
   });
 }
 
+test('a file that cannot be read makes the claim false and says so', async () => {
+  const [{ result, found }] = await checkText(`\`\`\`stellar-claims\n${POT} runs no-such-file.wasm\n\`\`\``, '.', () => ledger);
+  assert.equal(result, 'false');
+  assert.match(found, /cannot read the file .*no-such-file\.wasm/);
+});
+
 test('a list is not an object with numbered keys', () => {
   assert.equal(matches(['1'], { 0: '1' }), false);
   assert.equal(matches({ 0: '1' }, ['1']), false);
 });
 
 test('an address with a typing error is refused wherever it stands', () => {
-  assert.throws(() => parseClaim(`tx ${PAID} moves 1 XLM to ${ANA.slice(0, -1)}A`), /typing error/);
+  const typo = `${ANA.slice(0, -1)}A`;
+  assert.throws(() => parseClaim(`tx ${PAID} moves 1 XLM to ${typo}`), /typing error/);
+  assert.throws(() => parseClaim(`tx ${PAID} moves 1 USD:${typo} to ${ANA}`), /typing error/);
 });
 
 test('a block for a network the tool does not know is invalid, line by line', () => {

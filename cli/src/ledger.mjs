@@ -21,7 +21,7 @@ const NETWORKS = {
 export class Gone extends Error {}
 /** The claim asks for something that cannot be: no such function, or the contract refuses the call. */
 export class Impossible extends Error {}
-/** The transaction is there, but the server no longer keeps its events. */
+/** The transaction is there, but the server no longer keeps its events and contract errors. */
 export class Expired extends Error {}
 
 /** One network, asked at most once for each thing. Open a new one for every run. */
@@ -69,25 +69,25 @@ export function openLedger(name) {
     codeHash,
 
     async read(id, fn, args) {
-      const pool = await client(id);
+      const target = await client(id);
       let inputs;
       try {
-        inputs = pool.spec.getFunc(fn).inputs.map((input) => String(input.name));
+        inputs = target.spec.getFunc(fn).inputs.map((input) => String(input.name));
       } catch {
         fail(Impossible, `the contract has no function ${fn}`);
       }
       if (inputs.length !== args.length) fail(Impossible, `${fn} takes ${inputs.length ? inputs.join(', ') : 'no values'}`);
       const named = Object.fromEntries(inputs.map((input, index) => [input, args[index]]));
       try {
-        pool.spec.funcArgsToScVals(fn, named);
+        target.spec.funcArgsToScVals(fn, named);
       } catch (error) {
         fail(Impossible, `${fn} cannot take these values: ${error.message}`);
       }
-      const call = await pool[fn](named);
+      const call = await target[fn](named);
       const refused = call.simulation?.error?.match(/Error\((\w+), #?(\w+)\)/);
       if (refused) {
         const [, source, code] = refused;
-        fail(Impossible, `the call is refused: ${(source === 'Contract' && errorName(pool, Number(code))) || refused[0]}`);
+        fail(Impossible, `the call is refused: ${(source === 'Contract' && errorName(target, Number(code))) || refused[0]}`);
       }
       const { result } = call;
       return plain(result?.unwrap ? result.unwrap() : result);

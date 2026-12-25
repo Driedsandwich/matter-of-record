@@ -98,7 +98,7 @@ async function fileHash(path) {
   try {
     bytes = await readFile(path);
   } catch {
-    throw new Impossible(`there is no file ${path}`);
+    throw new Impossible(`cannot read the file ${path}`);
   }
   return createHash('sha256').update(bytes).digest('hex');
 }

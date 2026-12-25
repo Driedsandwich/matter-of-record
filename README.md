@@ -1,17 +1,19 @@
 # Matter of Record
 
-**For people who write "deployed on testnet, here is the transaction" in a README, and for the reviewer who reads it three weeks later.** Put what you say about the Stellar ledger into a visible block in your README. One command holds each line against the ledger and tells you which lines no longer hold, and what the ledger says instead.
+**For people who write "deployed on testnet, here is the transaction" in a README, and for the reviewer who reads it three weeks later.** Put what you say about the Stellar ledger into a visible block in your README. One command holds each line against the ledger and tells you which lines no longer hold, what the ledger says instead, and on which day the evidence for a line runs out.
 
 ![The README says fee 0%. The ledger says fee 3%. Nobody touched the README; the contract changed.](docs/card.png)
 
 Two README lines that went wrong in the demo. The admin replaced the contract’s code, and nobody touched the README. `pot.wasm` is the compiled contract the README names, and `fee_bps` is the fee in hundredths of a percent:
 
 ```
-WRONG    README.md:6  CBOE…AAX3 runs ../artifacts/pot.wasm
+WRONG    .demo/README.md:6  CC6P…OMAR runs ../artifacts/pot.wasm
          it runs 5370…d9fb
-WRONG    README.md:7  CBOE…AAX3 fee_bps() returns 0
+WRONG    .demo/README.md:7  CC6P…OMAR fee_bps() returns 0
          it returns 300
 ```
+
+`CC6P…OMAR` is the contract. `5370…d9fb` is the fingerprint (SHA-256) of the code it runs now, and it is not the fingerprint of `pot.wasm`.
 
 ## How to run
 
@@ -24,7 +26,7 @@ npm ci
 npm run demo
 ```
 
-It takes about a minute. It deploys a small contract, sends a payment and a refused one, writes a README about them and finds all eight claims true. Then the contract's code is replaced, and the same check fails on exactly the two lines that stopped being true. It prints a link for every transaction, ends with five checks, and exits with an error if any of them fails.
+It takes about a minute. It deploys a small contract, takes money out of it once, is refused the second time, writes a README about both and finds all eight claims true. Then the contract's code is replaced, and the same check fails on exactly the two lines that stopped being true. It prints a link for every transaction. At the end it tests its own story in five lines of `PASS` or `FAIL`, for example that nothing but the code and the fee was reported as wrong, and it exits with an error if any line says `FAIL`.
 
 This README is checked too:
 
@@ -32,7 +34,7 @@ This README is checked too:
 npm run check -- --file README.md
 ```
 
-These are its claims, about a copy of the demo contract that stays as it is. From January 2027 the last line will be reported as `expired`; [why](#evidence-has-a-last-day) is the second thing this tool is for.
+These are its claims. They are about a second copy of the demo contract, whose code is not replaced. The refusal in the last line happened on 24 December 2026, and the public servers keep the reason for a failure for seven days, so from January 2027 that line is reported as [`expired`](#evidence-has-a-last-day).
 
 ```stellar-claims testnet
 CBUTHXUZNWAHG43LYOI7226PEK675GJGIMXAEVVRPPWH3CU2BLIQD6P2 runs artifacts/pot.wasm
@@ -45,7 +47,7 @@ tx 3731165626666fa315b317b22147ff493d223fc94b048853df2cc22f5cab82ef calls take o
 tx 3731165626666fa315b317b22147ff493d223fc94b048853df2cc22f5cab82ef fails with NotEnough
 ```
 
-It works on projects that know nothing of it, too. [examples/sameshare.md](examples/sameshare.md) makes seven claims about a different contract, a fund that paid out less than it had committed to: the code it runs, what it still remembers, who was paid how much, and one line whose evidence runs out in January.
+It works on projects that know nothing of it, too. [examples/sameshare.md](examples/sameshare.md) makes seven claims about a different contract, a fund that paid out less than it had committed to: the code it runs, its own record of the short payout, who was paid how much, and one line whose evidence runs out in January 2027.
 
 ```sh
 npm run check -- --file examples/sameshare.md
@@ -62,7 +64,7 @@ tx e09d… fails with NotEnough
 ```
 ~~~
 
-Addresses and hashes are shortened here; a real claim needs them in full. There are seven forms, one claim per line, in plain words. The full list is in [docs/SPEC.md](docs/SPEC.md). You do not have to write them by hand: give `describe` a transaction and it prints the claims that are true of it. For mainnet, add `--network mainnet`.
+Addresses and hashes are shortened here; a real claim needs them in full. A block is a code block that starts with `stellar-claims` and the name of the network. It holds one claim per line, in one of seven forms: `runs`, `returns`, `succeeded` or `failed`, `calls`, `moves`, `emits` and `fails with`. [docs/SPEC.md](docs/SPEC.md) says exactly when each is true. You do not have to write them by hand: give `describe` a transaction and it prints the claims that are true of it. For mainnet, add `--network mainnet`.
 
 ```sh
 node cli/main.mjs describe --tx <hash>
@@ -96,11 +98,11 @@ jobs:
       - uses: Driedsandwich/matter-of-record@main
 ```
 
-This repository runs it on itself ([readme.yml](.github/workflows/readme.yml)). The weekly run is the useful one: a README goes wrong when the ledger changes, not when the README does. A claim that turns false, or a network reset that removes the contract, fails the job. A server that does not answer is reported as "no data", never as true, and fails the job as well.
+This repository runs it on itself ([readme.yml](.github/workflows/readme.yml)). The weekly run is the useful one, because the ledger can make a README wrong without a single commit to it. A claim that turns false, or a network reset that removes the contract, fails the job. A server that does not answer is `unavailable`, printed as `no data`; it is never counted as true, and it fails the job as well. A line that is only `expired` does not, unless you set the input `strict` to `"true"`.
 
 ## For AI agents
 
-Every command except the demo is also a tool over the Model Context Protocol. Add this to the MCP settings of your agent, with the full path to `cli/main.mjs` if it does not start in this folder:
+`check` (give it a file) and `describe` (give it a transaction hash) are also tools over the Model Context Protocol. Add this to the MCP settings of your agent. If the agent does not start in this folder, write the full path to `cli/main.mjs`:
 
 ```json
 { "mcpServers": { "matter-of-record": { "command": "node", "args": ["cli/main.mjs", "mcp"] } } }
@@ -110,19 +112,19 @@ An agent that writes a README can `describe` its transactions instead of recalli
 
 ## Close to this
 
-[PROOF](https://github.com/annatchijova/proof) checks one payment claim and seals the evidence. [waveforge-stellar](https://www.npmjs.com/package/waveforge-stellar) checks the contract ids in a README: are they live, which wasm, until when. [soroban-verify-action](https://github.com/Samebytes/soroban-verify-action) rebuilds a contract in CI and compares it with the deployed one. [claims-check](https://github.com/cosmichackerx/claims-check) compares sentences in any README with files and the output of commands. Matter of Record reads several kinds of claims in one block, about what a contract is now and about what a transaction did. It can check them again every week, and it says how long each can still be checked.
+[PROOF](https://github.com/annatchijova/proof) checks one payment claim and seals the evidence. [waveforge-stellar](https://www.npmjs.com/package/waveforge-stellar) checks that the contract ids in a README, and the code behind them, are live and not about to be archived. [soroban-verify-action](https://github.com/Samebytes/soroban-verify-action) rebuilds a contract in CI and compares it with the deployed one. [claims-check](https://github.com/cosmichackerx/claims-check) compares the README sentences you list with files, git tags and the output of commands. Matter of Record reads several kinds of claims in one block, about what a contract is now and about what a transaction did. It can check them again every week, and it gives the last day for each one whose evidence runs out.
 
 ## What it does not do
 
 - It checks the lines in the block, not the prose around them.
-- `succeeded` means that the network accepted a transaction, not that the transaction was any use.
+- `succeeded` means that the ledger records the transaction as carried out, not that it was any use.
 - It believes the Horizon and RPC servers it asks. You can point it at your own RPC server with `STELLAR_TESTNET_RPC_URL` or `STELLAR_MAINNET_RPC_URL`.
 - Whether a contract's source code builds to its wasm is a different question. `runs` compares the wasm file in your repository with the code on the ledger.
 
 ## Tests
 
 ```sh
-npm test                  # 53 tests: reading and judging claims, command line, agent interface; no network
+npm test                  # 55 tests: reading and judging claims, command line, agent interface; no network
 npm run test:testnet      # checks this README, then the same claims with one detail changed in each
 npm run build:contracts   # rebuilds artifacts/*.wasm; needs Rust and Stellar CLI 30
 ```

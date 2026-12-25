@@ -55,9 +55,9 @@ test('an unknown command prints the usage and exits 2', () => {
   assert.match(unknown.stderr, /check --file … \[--strict …\]/);
 });
 
-test('a number JavaScript would round has to be written in quotes', () => {
+test('numbers are whole, and one JavaScript would round has to be written in quotes', () => {
   const claim = (value) => `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC balance() returns ${value}`;
-  assert.throws(() => parseClaim(claim('9007199254740993')), /write long numbers in quotes/);
+  for (const value of ['9007199254740993', '1.5']) assert.throws(() => parseClaim(claim(value)), /whole, and long ones in quotes/);
   assert.equal(parseClaim(claim('"9007199254740993"')).value, '9007199254740993');
 });
 

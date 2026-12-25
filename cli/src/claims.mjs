@@ -69,7 +69,8 @@ export function parseClaim(text) {
     } catch (error) {
       throw new Error(error instanceof SyntaxError ? 'the values are not valid JSON' : error.message);
     }
-    for (const id of [claim.contract, claim.to]) if (id && !isAddress(id)) throw new Error(`${id} has a typing error in it`);
+    const issuer = claim.asset?.split(':')[1];
+    for (const id of [claim.contract, claim.to, issuer]) if (id && !isAddress(id)) throw new Error(`${id} has a typing error in it`);
     return claim;
   }
   throw new Error('not a claim this tool knows');
@@ -77,7 +78,7 @@ export function parseClaim(text) {
 
 /** JSON whose numbers mean exactly what is written. JavaScript would round the long ones. */
 const parseJson = (text) => JSON.parse(text, (key, value) => {
-  if (typeof value === 'number' && !Number.isSafeInteger(value)) throw new Error('write long numbers in quotes');
+  if (typeof value === 'number' && !Number.isSafeInteger(value)) throw new Error('numbers have to be whole, and long ones in quotes');
   return value;
 });
 
