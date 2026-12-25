@@ -4,7 +4,7 @@
 
 ![The README says fee 0%. The ledger says fee 3%. Nobody touched the README; the contract changed.](docs/card.png)
 
-Two README lines that went wrong in the demo. The admin replaced the contract’s code, and nobody touched the README:
+Two README lines that went wrong in the demo. The admin replaced the contract’s code, and nobody touched the README. `pot.wasm` is the compiled contract the README names, and `fee_bps` is the fee in hundredths of a percent:
 
 ```
 WRONG    README.md:6  CBOE…AAX3 runs ../artifacts/pot.wasm
@@ -62,7 +62,7 @@ tx e09d… fails with NotEnough
 ```
 ~~~
 
-Seven forms, one per line, in plain words. The full list is in [docs/SPEC.md](docs/SPEC.md). You do not have to write them by hand: give `describe` a transaction and it prints every claim that is true of it.
+Addresses and hashes are shortened here; a real claim needs them in full. There are seven forms, one claim per line, in plain words. The full list is in [docs/SPEC.md](docs/SPEC.md). You do not have to write them by hand: give `describe` a transaction and it prints the claims that are true of it. For mainnet, add `--network mainnet`.
 
 ```sh
 node cli/main.mjs describe --tx <hash>
@@ -76,7 +76,7 @@ The public servers of the network do not keep everything for the same time:
 |---|---|---|
 | which code runs, what a call returns now | the contract itself | as long as the contract is there |
 | succeeded or failed, which function was called, what was paid | Horizon | as long as Horizon keeps history |
-| which event was emitted, **why** a transaction failed | RPC | **seven days** on the public servers |
+| which event was emitted, **why** a transaction failed | an RPC server, which answers for the current state and the last few days | **seven days** on the public servers |
 
 So "this call was refused with `NotEnough`" can be proven to a reader this week and not next month. `check` prints the last day next to each such line, and `describe` lists the lasting claims first, so that you can choose a line your readers will still be able to check.
 
@@ -96,7 +96,7 @@ jobs:
       - uses: Driedsandwich/matter-of-record@main
 ```
 
-This repository runs it on itself ([readme.yml](.github/workflows/readme.yml)). The weekly run is the useful one: a README goes wrong when the ledger changes, not when the README does. A claim that turns false, or a network reset that removes the contract, fails the job. A server that does not answer is reported as "no data" and never as true.
+This repository runs it on itself ([readme.yml](.github/workflows/readme.yml)). The weekly run is the useful one: a README goes wrong when the ledger changes, not when the README does. A claim that turns false, or a network reset that removes the contract, fails the job. A server that does not answer is reported as "no data", never as true, and fails the job as well.
 
 ## For AI agents
 
